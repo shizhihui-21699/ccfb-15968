@@ -1,0 +1,36 @@
+[package]
+name = "mfp_plugin"
+version = "1.0.0"
+edition = "2021"
+description = "媒体转发服务器的 Rust 降噪/码流改写插件，FFI 边界恐慌隔离参考实现"
+publish = false
+
+[lib]
+name = "mfp_plugin"
+# cdylib：被 C 宿主 dlopen / 链接的动态库
+# rlib  ：供本 crate 的集成测试直接调用 Rust API
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# 故障注入入口仅在测试 / 演练环境开启，生产构建默认关闭，避免成为攻击面
+default = []
+fault-injection = []
+
+[dependencies]
+libc = "0.2"
+
+[profile.release]
+# 关键：cdylib 必须保证 panic = "unwind"，catch_unwind 才有意义。
+# 任何 panic = "abort" 的设置都会让本工程的边界隔离整体失效。
+panic = "unwind"
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+[dev-dependencies]
+# 集成测试以 Rust 侧直调为主，无额外依赖
+
+# 自带 main 的稳定版基准（不依赖 nightly 的 #![feature(test)]）
+[[bench]]
+name = "latency"
+harness = false
